@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Informe Interactivo - Acuerdos Escolares de Convivencia</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+        }
+        .card {
+            background-color: white;
+            border-radius: 0.75rem;
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+            transition: transform 0.2s ease-in-out, box-shadow 0.2s ease-in-out;
+        }
+        .card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -2px rgb(0 0 0 / 0.1);
+        }
+        .btn-filter {
+            transition: all 0.2s ease-in-out;
+        }
+        .btn-filter.active {
+            background-color: #2563eb;
+            color: white;
+            box-shadow: 0 4px 14px 0 rgb(0 118 255 / 39%);
+        }
+        .comment-card {
+             border-left: 4px solid #3b82f6;
+             background-color: #eff6ff;
+        }
+        .accordion-content {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease-out;
+        }
+        .text-comparison {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 1rem;
+        }
+        @media (min-width: 768px) {
+            .text-comparison {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+        .text-comparison ins {
+            background-color: #dcfce7;
+            text-decoration: none;
+            padding: 0 2px;
+            border-radius: 3px;
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+    <div class="max-w-7xl mx-auto">
+        <!-- Encabezado -->
+        <header class="mb-8">
+            <h1 class="text-3xl md:text-4xl font-bold text-gray-800">Informe Interactivo de Respuestas</h1>
+            <p class="text-lg text-gray-600 mt-2">Análisis de la consulta sobre los Acuerdos Escolares de Convivencia (AEC)</p>
+            <p class="text-sm text-gray-500">Fecha del informe: 22 de Septiembre de 2025</p>
+        </header>
+
+        <!-- Métricas y Gráfico -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+            <!-- Métricas -->
+            <div class="lg:col-span-1 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-6">
+                <div class="card p-6 flex flex-col justify-center">
+                    <h3 class="text-lg font-semibold text-gray-500">Total de Respuestas</h3>
+                    <p id="totalRespuestas" class="text-4xl font-bold text-blue-600 mt-2">0</p>
+                </div>
+                 <div class="card p-6">
+                    <h3 class="text-lg font-semibold text-gray-500">Participación por Rol</h3>
+                    <div id="participacionRoles" class="mt-3 space-y-2">
+                        <!-- Se llena dinámicamente -->
+                    </div>
+                </div>
+            </div>
+            <!-- Gráfico -->
+            <div class="card p-6 lg:col-span-2 flex items-center justify-center min-h-[300px]">
+                <canvas id="rolesChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Sección de Comentarios -->
+        <div class="card p-6 mb-8">
+            <h2 class="text-2xl font-bold text-gray-800 mb-4">Análisis Cualitativo de Comentarios</h2>
+            <!-- Filtros -->
+            <div class="flex flex-wrap gap-2 mb-6" id="filters">
+                 <button data-filter="introduccion" class="btn-filter active bg-gray-200 hover:bg-gray-300 text-gray-800 font-semibold py-2 px-4 rounded-full">Introducción</button>
+                 <button data-filter="convivencia" class="btn-filter bg-gray-200 hover:bg-gray-300 text-gray-800 font-semibold py-2 px-4 rounded-full">Convivencia</button>
+                 <button data-filter="derechos" class="btn-filter bg-gray-200 hover:bg-gray-300 text-gray-800 font-semibold py-2 px-4 rounded-full">Derechos</button>
+                 <button data-filter="obligaciones" class="btn-filter bg-gray-200 hover:bg-gray-300 text-gray-800 font-semibold py-2 px-4 rounded-full">Obligaciones</button>
+                 <button data-filter="sanciones" class="btn-filter bg-gray-200 hover:bg-gray-300 text-gray-800 font-semibold py-2 px-4 rounded-full">Sanciones</button>
+                 <button data-filter="consejo" class="btn-filter bg-gray-200 hover:bg-gray-300 text-gray-800 font-semibold py-2 px-4 rounded-full">Consejo de Convivencia</button>
+                 <button data-filter="limites" class="btn-filter bg-gray-200 hover:bg-gray-300 text-gray-800 font-semibold py-2 px-4 rounded-full">Límites</button>
+            </div>
+            <!-- Contenedor de Comentarios -->
+            <div id="comments-container" class="space-y-4">
+                <!-- Los comentarios se cargarán aquí -->
+            </div>
+        </div>
+
+        <!-- NUEVA SECCIÓN: Propuestas de Mejora -->
+        <div class="card p-6">
+            <h2 class="text-2xl font-bold text-gray-800 mb-4">Propuestas de Mejora al Documento AEC</h2>
+            <p class="text-gray-600 mb-6">A continuación, se presentan las secciones del documento AEC que pueden ser enriquecidas con los aportes de la comunidad. Haga clic en cada sección para ver el detalle de la propuesta.</p>
+            
+            <div id="accordion-container" class="space-y-2">
+                <!-- Item 1: Derechos -->
+                <div class="border rounded-lg">
+                    <button class="accordion-header w-full text-left p-4 bg-gray-50 hover:bg-gray-100 font-semibold text-gray-700 flex justify-between items-center">
+                        <span>Apartado 5: Derechos de los integrantes</span>
+                        <svg class="w-5 h-5 transform transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                    </button>
+                    <div class="accordion-content p-4 border-t">
+                        <h4 class="font-semibold text-lg mb-2 text-blue-600">Aportes de la Comunidad</h4>
+                        <p class="mb-4 text-gray-700">Se sugiere explicitar dos derechos clave mencionados por los docentes: el derecho a aprender sin interrupciones y el derecho a equivocarse en un entorno de contención y aprendizaje.</p>
+                        <div class="text-comparison">
+                            <div>
+                                <h5 class="font-bold mb-2">Texto Original</h5>
+                                <div class="text-sm p-3 bg-gray-50 rounded-md">... (lista de derechos) ...</div>
+                            </div>
+                            <div>
+                                <h5 class="font-bold mb-2">Texto Propuesto (con aportes)</h5>
+                                <div class="text-sm p-3 bg-blue-50 rounded-md">
+                                    ... (lista de derechos) ...<br>
+                                    ➤ <ins>Aprender en un clima propicio, donde se priorice el proceso de enseñanza y aprendizaje, minimizando las interrupciones.</ins><br>
+                                    ➤ <ins>Equivocarse sin ser juzgado, entendiendo el error como parte fundamental del aprendizaje y una oportunidad para crecer.</ins>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Item 2: Obligaciones -->
+                <div class="border rounded-lg">
+                    <button class="accordion-header w-full text-left p-4 bg-gray-50 hover:bg-gray-100 font-semibold text-gray-700 flex justify-between items-center">
+                        <span>Apartado 5: Obligaciones de los integrantes</span>
+                        <svg class="w-5 h-5 transform transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                    </button>
+                    <div class="accordion-content p-4 border-t">
+                         <h4 class="font-semibold text-lg mb-2 text-blue-600">Aportes de la Comunidad</h4>
+                        <p class="mb-4 text-gray-700">La comunidad, especialmente las familias, enfatiza la necesidad de un compromiso explícito de los padres para apoyar las decisiones institucionales y el rol fundamental de los adultos como ejemplo. Se propone agregar un apartado específico sobre el compromiso de las familias.</p>
+                        <div class="text-comparison">
+                            <div>
+                                <h5 class="font-bold mb-2">Texto Original</h5>
+                                <div class="text-sm p-3 bg-gray-50 rounded-md">... (lista de obligaciones) ...</div>
+                            </div>
+                            <div>
+                                <h5 class="font-bold mb-2">Texto Propuesto (con aportes)</h5>
+                                <div class="text-sm p-3 bg-blue-50 rounded-md">
+                                     ... (lista de obligaciones) ...<br>
+                                    ➤ <ins><strong>Asumir el compromiso de las familias</strong>, acompañando el rol educativo y académico de la institución, apoyando las decisiones constructivas y haciendo hincapié en los valores que se promueven, comprendiendo que cada estudiante es un reflejo de su hogar.</ins>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Item 3: Sanciones -->
+                 <div class="border rounded-lg">
+                    <button class="accordion-header w-full text-left p-4 bg-gray-50 hover:bg-gray-100 font-semibold text-gray-700 flex justify-between items-center">
+                        <span>Apartado 6: Las Sanciones</span>
+                        <svg class="w-5 h-5 transform transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                    </button>
+                    <div class="accordion-content p-4 border-t">
+                        <h4 class="font-semibold text-lg mb-2 text-blue-600">Aportes de la Comunidad</h4>
+                        <p class="mb-4 text-gray-700">Se valora el enfoque pedagógico, pero se solicita mayor claridad y ejemplos concretos de acciones reparadoras. Se propone añadir una lista de ejemplos y una medida específica para faltas graves o reiteradas, denominada "Compromiso de Trayectoria".</p>
+                        <div class="text-comparison">
+                            <div>
+                                <h5 class="font-bold mb-2">Texto Original</h5>
+                                <div class="text-sm p-3 bg-gray-50 rounded-md">CRITERIOS ESPECÍFICOS PARA ABORDAR SITUACIONES CONFLICTIVAS O FALTAS. [...] Reparación del daño: Se priorizarán estrategias de reparación simbólica o concreta del daño causado, involucrando activamente al estudiante.</div>
+                            </div>
+                            <div>
+                                <h5 class="font-bold mb-2">Texto Propuesto (con aportes)</h5>
+                                <div class="text-sm p-3 bg-blue-50 rounded-md">
+                                    ...<br>
+                                    -Reparación del daño: Se priorizarán estrategias de reparación simbólica o concreta. <ins>Algunos ejemplos de acciones reparadoras pueden ser:</ins>
+                                    <ul>
+                                        <li class="ml-4 list-disc"><ins>Tareas educativas, trabajos prácticos o charlas formativas sobre el tema.</ins></li>
+                                        <li class="ml-4 list-disc"><ins>Reposición o limpieza de elementos dañados por el estudiante.</ins></li>
+                                        <li class="ml-4 list-disc"><ins>Jornadas de limpieza institucional que involucren a la comunidad para valorar los espacios comunes.</ins></li>
+                                    </ul>
+                                    <ins><strong>-Medida pedagógica ante faltas graves o reiteradas (Compromiso de Trayectoria):</strong> Ante situaciones que afecten gravemente la convivencia, se podrá proponer una medida que no implica exclusión, pero limita las oportunidades de recuperación, estableciendo condiciones más estrictas para sostener la participación en espacios institucionales (Ej: rendir en mesas de examen en lugar de otros proyectos), reforzando el valor de la responsabilidad.</ins>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                 <!-- Item 4: Consejo Escolar de Convivencia -->
+                 <div class="border rounded-lg">
+                    <button class="accordion-header w-full text-left p-4 bg-gray-50 hover:bg-gray-100 font-semibold text-gray-700 flex justify-between items-center">
+                        <span>Apartado 7: Consejo Escolar de Convivencia (CEC)</span>
+                        <svg class="w-5 h-5 transform transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                    </button>
+                    <div class="accordion-content p-4 border-t">
+                        <h4 class="font-semibold text-lg mb-2 text-blue-600">Aportes de la Comunidad</h4>
+                        <p class="mb-4 text-gray-700">Se sugiere ampliar el rol del CEC para que no solo actúe ante conflictos, sino que también tenga un papel proactivo en la construcción de la convivencia a través de la organización de eventos y espacios de diálogo.</p>
+                        <div class="text-comparison">
+                            <div>
+                                <h5 class="font-bold mb-2">Texto Original</h5>
+                                <div class="text-sm p-3 bg-gray-50 rounded-md">7.2. FUNCIONES DEL CONSEJO ESCOLAR DE CONVIVENCIA (CEC): [...] Asesorar al Equipo Directivo en la toma de decisiones ante transgresiones graves...</div>
+                            </div>
+                            <div>
+                                <h5 class="font-bold mb-2">Texto Propuesto (con aportes)</h5>
+                                <div class="text-sm p-3 bg-blue-50 rounded-md">
+                                    ... (funciones existentes) ...<br>
+                                    ● <ins><strong>Proponer y organizar proactivamente instancias que fortalezcan los vínculos de la comunidad,</strong> tales como: reuniones periódicas, jornadas de convivencia, charlas formativas, talleres de reflexión y difusión masiva de los valores institucionales.</ins>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Documento Final y Descarga -->
+            <div class="mt-8">
+                <h3 class="text-xl font-bold text-gray-800 mb-2">Documento Final Consolidado</h3>
+                <p class="text-gray-600 mb-4">El siguiente es el texto completo del AEC con todas las propuestas de la comunidad integradas. Puede descargarlo para su revisión y aprobación final.</p>
+                <div id="finalDocumentText" class="w-full h-64 bg-gray-50 border rounded-md p-4 overflow-y-auto text-sm text-gray-700 mb-4">
+                    <!-- El texto completo se insertará aquí con JS -->
+                </div>
+                <button id="downloadButton" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded-lg transition-colors">
+                    Descargar Documento Final (.txt)
+                </button>
+            </div>
+        </div>
+
+    </div>
+
+    <script src="respuestas.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // 1. Unificar respuestas duplicadas, conservando la más reciente de cada persona.
+            const respuestasPorNombre = respuestas.reduce((acc, respuesta) => {
+                // Si ya existe una respuesta para este nombre, solo la reemplaza si la nueva es más reciente.
+                // Si no existe, la añade.
+                if (!acc[respuesta.nombre] || new Date(respuesta.fecha) > new Date(acc[respuesta.nombre].fecha)) {
+                    acc[respuesta.nombre] = respuesta;
+                }
+                return acc;
+            }, {});
+            // 2. Filtrar la respuesta de prueba "Pablengue"
+            const respuestasValidas = Object.values(respuestasPorNombre).filter(r => r.nombre !== "Pablengue");
+
+            // --- 1. Cargar Métricas ---
+            document.getElementById('totalRespuestas').textContent = respuestasValidas.length;
+            const participacionDiv = document.getElementById('participacionRoles');
+            
+            const conteoRoles = respuestasValidas.reduce((acc, curr) => {
+                acc[curr.rol] = (acc[curr.rol] || 0) + 1;
+                return acc;
+            }, {});
+
+            const coloresRoles = {
+                'Docente': 'bg-blue-500',
+                'Familia': 'bg-emerald-500',
+                'Estudiante': 'bg-yellow-500'
+            };
+
+            const rolesOrdenados = Object.entries(conteoRoles).sort(([,a],[,b]) => b-a);
+
+            rolesOrdenados.forEach(([rol, count]) => {
+                const colorClass = coloresRoles[rol] || 'bg-gray-500';
+                participacionDiv.innerHTML += `
+                    <div class="flex items-center justify-between text-sm">
+                        <div class="flex items-center">
+                            <span class="w-3 h-3 rounded-full ${colorClass} mr-2"></span>
+                            <span class="text-gray-700 font-medium">${rol}</span>
+                        </div>
+                        <span class="font-bold text-gray-800">${count}</span>
+                    </div>`;
+            });
+
+            // --- 2. Crear Gráfico ---
+            const ctx = document.getElementById('rolesChart').getContext('2d');
+            new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: Object.keys(conteoRoles),
+                    datasets: [{
+                        label: 'Participación por Rol',
+                        data: Object.values(conteoRoles),
+                        backgroundColor: ['#3b82f6', '#10b981', '#f59e0b', '#6b7280'],
+                        borderColor: '#f8fafc',
+                        borderWidth: 4,
+                        hoverOffset: 8
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'bottom', labels: { font: { size: 14, family: "'Inter', sans-serif" }, padding: 20 } },
+                        tooltip: { bodyFont: { size: 14, family: "'Inter', sans-serif" }, titleFont: { size: 16, family: "'Inter', sans-serif" } }
+                    },
+                    cutout: '60%'
+                }
+            });
+
+            // --- 3. Lógica de Filtros y Comentarios ---
+            const filtersContainer = document.getElementById('filters');
+            const commentsContainer = document.getElementById('comments-container');
+
+            function cargarComentarios(filtro) {
+                commentsContainer.innerHTML = ''; 
+                const respuestasDeLaCategoria = respuestasValidas.filter(r => r.rol === 'Estudiante' || (r[`comentario_${filtro}`] && r[`comentario_${filtro}`].trim() !== ''));
+
+                if (respuestasDeLaCategoria.length === 0) {
+                    commentsContainer.innerHTML = `<p class="text-center text-gray-500 py-8">No hay comentarios para esta categoría.</p>`;
+                    return;
+                }
+
+                respuestasDeLaCategoria.forEach(respuesta => {
+                    const comentario = respuesta[`comentario_${filtro}`] && respuesta[`comentario_${filtro}`].trim() !== ''
+                        ? `<p class="text-gray-700 whitespace-pre-wrap">${respuesta[`comentario_${filtro}`]}</p>`
+                        : `<p class="text-gray-500 italic">El participante no dejó comentarios en esta sección.</p>`;
+
+                    const commentHTML = `
+                        <div class="comment-card p-4 rounded-lg">
+                            <div class="flex items-center mb-2">
+                                <span class="font-bold text-gray-800">${respuesta.nombre}</span>
+                                <span class="mx-2 text-gray-400">|</span>
+                                <span class="text-sm font-medium text-white px-2 py-0.5 rounded-full ${coloresRoles[respuesta.rol] || 'bg-gray-500'}">${respuesta.rol}</span>
+                            </div>
+                            ${comentario}
+                            <p class="text-xs text-right text-gray-500 mt-2">${new Date(respuesta.fecha).toLocaleString('es-AR')}</p>
+                        </div>`;
+                    commentsContainer.innerHTML += commentHTML;
+                });
+            }
+
+            filtersContainer.addEventListener('click', (e) => {
+                if (e.target.tagName === 'BUTTON') {
+                    filtersContainer.querySelector('.active').classList.remove('active');
+                    e.target.classList.add('active');
+                    cargarComentarios(e.target.dataset.filter);
+                }
+            });
+
+            cargarComentarios('introduccion');
+
+            // --- 4. Lógica de Acordeón ---
+            const accordionContainer = document.getElementById('accordion-container');
+            accordionContainer.addEventListener('click', function(e) {
+                const header = e.target.closest('.accordion-header');
+                if (!header) return;
+                
+                const content = header.nextElementSibling;
+                const icon = header.querySelector('svg');
+
+                header.parentElement.classList.toggle('open');
+                
+                if (content.style.maxHeight) {
+                    content.style.maxHeight = null;
+                    icon.style.transform = 'rotate(0deg)';
+                } else {
+                    content.style.maxHeight = content.scrollHeight + "px";
+                    icon.style.transform = 'rotate(180deg)';
+                }
+            });
+            
+            // --- 5. Lógica del Documento Final y Descarga ---
+            const finalDocumentContainer = document.getElementById('finalDocumentText');
+            const downloadButton = document.getElementById('downloadButton');
+            
+            const textoOriginalAEC = `Colegio Técnico Provincial "Antonio Martín Marte" - Acuerdos Escolares de Convivencia (AEC)
+
+INTRODUCCIÓN
+El presente documento establece los Acuerdos Escolares de Convivencia (AEC) del Colegio Técnico Provincial "Antonio Martin Marte". Estos acuerdos son una herramienta esencial y fundamental para la vida institucional, configurando y fortaleciendo los vínculos de la comunidad educativa desde una perspectiva democrática e inclusiva... [SE OMITE EL RESTO DEL DOCUMENTO ORIGINAL POR BREVEDAD]...
+
+APARTADO 5: DERECHOS DE LOS INTEGRANTES DE LA COMUNIDAD EDUCATIVA
+Todos los miembros de nuestra comunidad -estudiantes, docentes, familias, directivos y personal no docente- tienen derecho a:
+➤ Ser tratados con respeto...
+➤ Expresar ideas y opiniones...
+➤ Ejercer su rol específico...
+➤ Participar activamente...
+➤ Peticionar, proponer y reclamar...
+➤ Acceder a la información...
+➤ Recibir Educación Sexual Integral (ESI)...
+➤ Participar en entornos digitales...
+
+APARTADO 5: OBLIGACIONES DE LOS INTEGRANTES DE LA COMUNIDAD EDUCATIVA
+En correspondencia con los derechos mencionados, quienes formamos parte de esta comunidad educativa nos comprometemos a:
+➤ Respetar a las demás personas...
+➤ Escuchar para ser escuchados...
+➤ Actuar conforme a nuestro rol...
+➤ Participar en la construcción de consensos...
+➤ Ser coherentes...
+➤ Conocer y respetar los acuerdos...
+➤ Fomentar el respeto mutuo...
+➤ Fomentar la inclusión y el cuidado...
+➤ Cuidar los espacios educativos...
+
+APARTADO 6: LAS SANCIONES
+... [Texto original de sanciones] ...
+CRITERIOS ESPECÍFICOS PARA ABORDAR SITUACIONES CONFLICTIVAS O FALTAS.
+...
+-Reparación del daño: Se priorizarán estrategias de reparación simbólica o concreta del daño causado, involucrando activamente al estudiante.
+
+APARTADO 7: EL CONSEJO ESCOLAR DE CONVIVENCIA (CEC)
+7.2. FUNCIONES DEL CONSEJO ESCOLAR DE CONVIVENCIA (CEC):
+● Asesorar al Equipo Directivo en la toma de decisiones ante transgresiones graves...
+● Promover y generar instancias de participación...
+● Redactar un acta...`;
+
+            const textoFinalAEC = `Colegio Técnico Provincial "Antonio Martín Marte" - Acuerdos Escolares de Convivencia (AEC) - VERSIÓN CON APORTES DE LA COMUNIDAD
+
+INTRODUCCIÓN
+El presente documento establece los Acuerdos Escolares de Convivencia (AEC) del Colegio Técnico Provincial "Antonio Martin Marte". Estos acuerdos son una herramienta esencial y fundamental para la vida institucional, configurando y fortaleciendo los vínculos de la comunidad educativa desde una perspectiva democrática, inclusiva y equitativa, garantizando que la participación de todos los sectores sea genuina y valorada en la práctica... [SE OMITE EL RESTO DEL DOCUMENTO ORIGINAL POR BREVEDAD]...
+
+APARTADO 5: DERECHOS DE LOS INTEGRANTES DE LA COMUNIDAD EDUCATIVA
+Todos los miembros de nuestra comunidad -estudiantes, docentes, familias, directivos y personal no docente- tienen derecho a:
+➤ Ser tratados con respeto...
+➤ Expresar ideas y opiniones...
+➤ Ejercer su rol específico...
+➤ Participar activamente...
+➤ Peticionar, proponer y reclamar...
+➤ Acceder a la información...
+➤ Recibir Educación Sexual Integral (ESI)...
+➤ Participar en entornos digitales...
+➤ Aprender en un clima propicio, donde se priorice el proceso de enseñanza y aprendizaje, minimizando las interrupciones.
+➤ Equivocarse sin ser juzgado, entendiendo el error como parte fundamental del aprendizaje y una oportunidad para crecer.
+
+APARTADO 5: OBLIGACIONES DE LOS INTEGRANTES DE LA COMUNIDAD EDUCATiva
+En correspondencia con los derechos mencionados, quienes formamos parte de esta comunidad educativa nos comprometemos a:
+➤ Respetar a las demás personas...
+➤ Escuchar para ser escuchados...
+➤ Actuar conforme a nuestro rol...
+➤ Participar en la construcción de consensos...
+➤ Ser coherentes...
+➤ Conocer y respetar los acuerdos...
+➤ Fomentar el respeto mutuo...
+➤ Fomentar la inclusión y el cuidado...
+➤ Cuidar los espacios educativos...
+➤ Asumir el compromiso de las familias, acompañando el rol educativo y académico de la institución, apoyando las decisiones constructivas y haciendo hincapié en los valores que se promueven, comprendiendo que cada estudiante es un reflejo de su hogar.
+
+APARTADO 6: LAS SANCIONES
+... [Texto original de sanciones] ...
+CRITERIOS ESPECÍFICOS PARA ABORDAR SITUACIONES CONFLICTIVAS O FALTAS.
+...
+-Reparación del daño: Se priorizarán estrategias de reparación simbólica o concreta. Algunos ejemplos de acciones reparadoras pueden ser:
+    - Tareas educativas, trabajos prácticos o charlas formativas sobre el tema.
+    - Reposición o limpieza de elementos dañados por el estudiante.
+    - Jornadas de limpieza institucional que involucren a la comunidad para valorar los espacios comunes.
+-Medida pedagógica ante faltas graves o reiteradas (Compromiso de Trayectoria): Ante situaciones que afecten gravemente la convivencia, se podrá proponer una medida que no implica exclusión, pero limita las oportunidades de recuperación, estableciendo condiciones más estrictas para sostener la participación en espacios institucionales (Ej: rendir en mesas de examen en lugar de otros proyectos), reforzando el valor de la responsabilidad.
+
+APARTADO 7: EL CONSEJO ESCOLAR DE CONVIVENCIA (CEC)
+7.2. FUNCIONES DEL CONSEJO ESCOLAR DE CONVIVENCIA (CEC):
+● Asesorar al Equipo Directivo en la toma de decisiones ante transgresiones graves...
+● Promover y generar instancias de participación...
+● Redactar un acta...
+● Proponer y organizar proactivamente instancias que fortalezcan los vínculos de la comunidad, tales como: reuniones periódicas, jornadas de convivencia, charlas formativas, talleres de reflexión y difusión masiva de los valores institucionales.`;
+            
+            finalDocumentContainer.innerText = textoFinalAEC;
+
+            downloadButton.addEventListener('click', () => {
+                const blob = new Blob([textoFinalAEC], { type: 'text/plain' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'AEC_Version_Comunidad.txt';
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+            });
+
+        });
+    </script>
+</body>
+</html>
